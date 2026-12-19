@@ -1,0 +1,24 @@
+<!--
+  KB2 - Ransomware delivered as a fake "AI agent skill" .bat file
+  Deployed as /var/ossec/etc/rules/sysmon_python_chain.xml. Wazuh 4.14.10.
+  Parent rule: 92032 (Suspicious Windows cmd shell execution, level 3).
+  Validated in four layers (wazuh-logtest cannot reproduce eventchannel decoding):
+    1. wazuh-analysisd -t: exit 0
+    2. pcre2 patterns checked in Python against the real event values
+    3. mirror rule 110381 (json decoder, same two fields): match, 3 negatives no match
+    4. live re-run of the attack: 110380 fired once, level 9
+  Negative cases: parent Code.exe, child notepad.exe, file python.exe.bak.
+  Known gap: because 92032 only covers children of `cmd.exe /C`, the
+  powershell / wscript / mshta / rundll32 / regsvr32 branches never fire.
+  Fix: inherit from the generic Sysmon Event ID 1 rule instead of 92032.
+-->
+<group name="windows,sysmon,suspicious_process_chain,">
+  <rule id="110380" level="9">
+    <if_sid>92032</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\python\.exe$</field>
+    <field name="win.eventdata.parentCommandLine" type="pcre2">(?i)(?:cmd|powershell|pwsh|wscript|cscript|mshta|rundll32|regsvr32)\.exe</field>
+    <description>Suspicious process chain: script host launched Python. Parent: $(win.eventdata.parentCommandLine) | Child: $(win.eventdata.image)</description>
+    <mitre><id>T1059</id><id>T1059.006</id></mitre>
+    <group>suspicious_execution,interpreter_execution,process_chain,</group>
+  </rule>
+</group>

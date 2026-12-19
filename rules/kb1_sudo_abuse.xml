@@ -1,0 +1,18 @@
+<!--
+  KB1 - Privilege escalation via sudo find (GTFOBins)
+  Deployed on wazuh-server in /var/ossec/etc/rules/. Wazuh 4.14.10.
+  Parent rules: 5402 / 5403 (successful sudo to root).
+  Validated: wazuh-logtest + live attack -> 110400 level 12;
+             negative test `sudo find /tmp` -> only 5402.
+  Known gap: a sudo line carrying ENV=... does not match 5402, so 110400 stays
+             silent. Fix: anchor on the sudo decoder instead of 5402/5403.
+-->
+<group name="local,linux,privilege_escalation,sudo_abuse,">
+  <rule id="110400" level="12">
+    <if_sid>5402, 5403</if_sid>
+    <match type="pcre2">(?i)USER=root.*COMMAND=/usr/bin/find.*-exec.*/bin/(bash|sh)</match>
+    <description>Phat hien tai khoan loi dung sudo find de mo shell quyen root.</description>
+    <mitre><id>T1548.003</id></mitre>
+    <group>privilege_escalation,sudo_abuse,suspicious_shell,</group>
+  </rule>
+</group>
