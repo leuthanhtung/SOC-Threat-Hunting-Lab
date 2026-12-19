@@ -1,0 +1,136 @@
+<!--
+==========================================================================
+ CUSTOM WAZUH RULES - 6 kịch bản Giám sát & Ứng phó sự cố
+ Tác giả: [Tên bạn] - Sinh viên An toàn thông tin
+ Môi trường: Wazuh Manager - /var/ossec/etc/rules/local_rules.xml
+ Mỗi <group> dưới đây tương ứng với 1 bài lab (xem file PDF cùng tên).
+==========================================================================
+-->
+
+
+<!-- ======================= LAB 1 - PRIVILEGE ESCALATION TREN LINUX (sudo find abuse)  |  File: lab1-privilege-escalation.pdf  |  MITRE: T1548.003 ======================= -->
+
+<group name="local,linux,privilege_escalation,sudo_abuse,">
+
+  <rule id="110400" level="12">
+    <if_sid>5402,5403</if_sid>
+    <match type="pcre2">(?i)USER=root.*COMMAND=/usr/bin/find.*exec.*/bin/(bash|sh)</match>
+    <description>Phat hien sudo find mo shell root.</description>
+    <mitre>
+      <id>T1548.003</id>
+    </mitre>
+    <group>privilege_escalation,sudo_abuse,suspicious_shell,</group>
+  </rule>
+
+</group>
+
+
+<!-- ======================= LAB 2 - RANSOMWARE QUA TEP CAU HINH AI AGENT GIA MAO        |  File: lab2-ransomware-ai-agent.pdf  |  MITRE: T1059.006, T1486 ======================= -->
+
+<group name="windows,sysmon,suspicious_process_chain,">
+
+  <rule id="110380" level="9">
+    <if_sid>92032</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\python\.exe$</field>
+    <field name="win.eventdata.parentCommandLine" type="pcre2">(?i)(?:cmd|powershell|pwsh|wscript|cscript|mshta|rundll32|regsvr32)\.exe</field>
+    <description>Suspicious process chain: command interpreter launched Python</description>
+    <mitre><id>T1059</id><id>T1059.006</id></mitre>
+    <group>suspicious_execution,process_chain,custom,</group>
+  </rule>
+
+</group>
+
+
+<!-- ======================= LAB 3 - INSIDER THREAT: DANH CAP DU LIEU NOI BO             |  File: lab3-insider-threat.pdf       |  MITRE: T1048, T1567 ======================= -->
+
+<group name="local,sysmon,curl_exfiltration,">
+
+  <rule id="100502" level="15">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)curl\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)-F\s+files=@</field>
+    <description>Suspicious curl file upload detected</description>
+    <mitre><id>T1048</id></mitre>
+    <group>exfiltration,custom,</group>
+  </rule>
+
+</group>
+
+
+<!-- ======================= LAB 4 - BRUTE FORCE SSH VA RDP                              |  File: lab4-bruteforce-ssh-rdp.pdf   |  MITRE: T1110 ======================= -->
+
+<group name="local,custom_bruteforce,">
+
+  <!-- SSH Brute Force -->
+  <rule id="100600" level="15">
+    <if_sid>5763</if_sid>
+    <description>[CUSTOM] Critical SSH Brute Force Attack Detected</description>
+    <group>ssh,bruteforce,attack,custom,</group>
+    <mitre><id>T1110</id></mitre>
+  </rule>
+
+  <!-- SSH Root Brute Force -->
+  <rule id="100601" level="16">
+    <if_sid>5760</if_sid>
+    <match>root</match>
+    <description>[CUSTOM] SSH Root Account Brute Force</description>
+    <group>ssh,root,attack,custom,</group>
+  </rule>
+
+  <!-- Windows RDP Brute Force -->
+  <rule id="100602" level="15">
+    <if_sid>60204</if_sid>
+    <description>[CUSTOM] Critical Windows RDP Brute Force</description>
+    <group>windows,rdp,bruteforce,custom,</group>
+    <mitre><id>T1110</id></mitre>
+  </rule>
+
+  <!-- Administrator Failed Login -->
+  <rule id="100603" level="13">
+    <if_sid>60122</if_sid>
+    <field name="win.eventdata.targetUserName">Administrator</field>
+    <description>[CUSTOM] Administrator Login Failure</description>
+    <group>windows,administrator,custom,</group>
+  </rule>
+
+</group>
+
+
+<!-- ======================= LAB 5 - REVERSE SHELL TREN WINDOWS SERVER                   |  File: lab5-reverse-shell.pdf        |  MITRE: T1136, T1098 ======================= -->
+
+<group name="windows,custom,">
+
+  <rule id="100704" level="12">
+    <if_sid>60109</if_sid>
+    <description>[CUSTOM] New Local User Created</description>
+    <mitre>
+      <id>T1136</id>
+    </mitre>
+  </rule>
+
+  <rule id="100705" level="15">
+    <if_sid>60154</if_sid>
+    <description>[CUSTOM] User Added To Administrators Group</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+</group>
+
+
+<!-- ======================= LAB 6 - NETWORK SCANNING & RECONNAISSANCE (Nmap)            |  File: lab6-network-scanning.pdf     |  MITRE: T1046 ======================= -->
+
+<group name="local,custom_network_scan,">
+
+  <rule id="100700" level="15">
+    <match>ALLOW TCP</match>
+    <description>[CUSTOM] Network Scan Detected</description>
+    <group>network_scan,reconnaissance,custom,</group>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+  </rule>
+
+</group>
+

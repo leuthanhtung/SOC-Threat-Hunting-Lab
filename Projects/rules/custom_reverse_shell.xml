@@ -1,0 +1,28 @@
+<!--
+  KB5 - Meterpreter reverse shell, then a local account added to Administrators
+  Deployed as /var/ossec/etc/rules/custom_reverse_shell.xml. Wazuh 4.14.
+  Stock rules caught both actions but at low priority and without ATT&CK:
+    60109 (user account enabled or created, Event ID 4720)   level 8
+    60154 (Administrators group changed, Event ID 4732)       level 12
+  Validated: delete + recreate the account and re-add it to Administrators ->
+  100704 on 4720/4722, 100705 on 4732/4733.
+  Known gap: 100704 fires on every local account creation, including
+  legitimate IT work; needs an allow-list or context (who, from which process).
+-->
+<group name="windows,custom">
+  <rule id="100704" level="12">
+    <if_sid>60109</if_sid>
+    <description>[CUSTOM] New Local User Created</description>
+    <mitre>
+      <id>T1136</id>
+    </mitre>
+  </rule>
+
+  <rule id="100705" level="15">
+    <if_sid>60154</if_sid>
+    <description>[CUSTOM] User Added To Administrators Group</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+</group>
